@@ -186,7 +186,7 @@ elif mode == "preview":
             "🌱 با تشکر"
         ])
 
-        send_message("\\n".join(lines))
+        send_message("\n".join(lines))
     else:
         raise RuntimeError("پیش‌نمایش هفتگی خالی است.")
 

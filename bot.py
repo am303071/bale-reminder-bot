@@ -140,17 +140,52 @@ elif mode == "preview":
             d = datetime.strptime(row[1].strip(), "%Y-%m-%d").date()
         except ValueError:
             continue
+
         code = row[2].strip()
         name = names.get(code)
         if name:
             rows.append((d, row[4].strip(), row[5].strip(), name))
 
     rows.sort(key=lambda x: (x[0], x[1]))
+
     if rows:
-        start, end = rows[0][0], rows[-1][0]
-        lines = [f"📋 پیشنهاد شیفت هفته آینده ({jalali_date(start)} تا {jalali_date(end)})", ""]
+        weekdays = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه",
+                    "چهارشنبه", "پنجشنبه", "جمعه"]
+
+        start_date = rows[0][0]
+        end_date = rows[-1][0]
+
+        lines = [
+            "📋 پیشنهاد برنامه شیفت هفتگی",
+            "",
+            f"📅 بازه: {jalali_date(start_date)} تا {jalali_date(end_date)}",
+            "",
+            "━━━━━━━━━━━━━━━━━━"
+        ]
+
+        current_date = None
         for d, start_time, end_time, name in rows:
-            lines.append(f"• {jalali_date(d)} | {start_time} تا {end_time} — {name}")
+            if d != current_date:
+                current_date = d
+                day_name = weekdays[(d.weekday() + 2) % 7]
+                lines.extend([
+                    "",
+                    f"🗓 {day_name} | {jalali_date(d)}"
+                ])
+
+            lines.append(f"• {name} — {start_time} تا {end_time}")
+
+        lines.extend([
+            "",
+            "━━━━━━━━━━━━━━━━━━",
+            "",
+            "📌 توجه: این برنامه پیشنهادی است و هنوز برنامه نهایی محسوب نمی‌شود.",
+            "",
+            "لطفاً برنامه را بررسی کنید و تغییرات یا درخواست‌های خود را حداکثر تا پایان روز جمعه اعلام نمایید.",
+            "",
+            "🌱 با تشکر"
+        ])
+
         send_message("\\n".join(lines))
     else:
         raise RuntimeError("پیش‌نمایش هفتگی خالی است.")

@@ -5,6 +5,7 @@ on:
     - cron: "30 2 * * *"
     - cron: "30 2 * * 3"
     - cron: "30 2 1 * *"
+
   workflow_dispatch:
     inputs:
       report_mode:
@@ -13,6 +14,7 @@ on:
         options:
           - daily
           - weekly
+          - preview
           - monthly
         default: daily
         required: true
@@ -25,7 +27,7 @@ jobs:
   send-reminder:
     runs-on: ubuntu-latest
     env:
-      REPORT_MODE: ${{ github.event.inputs.report_mode || (github.event.schedule == '30 2 * * 3' && 'weekly' || github.event.schedule == '30 2 1 * *' && 'monthly' || 'daily') }}
+      REPORT_MODE: ${{ github.event.inputs.report_mode || (github.event.schedule == '30 2 * * 3' && 'preview' || github.event.schedule == '30 2 1 * *' && 'monthly' || 'daily') }}
 
     steps:
       - name: Checkout repository
@@ -45,11 +47,6 @@ jobs:
       - name: Install dependencies
         run: pip install requests gspread google-auth jdatetime
 
-      - name: Debug report mode
-        run: |
-          echo "Event: ${{ github.event_name }}"
-          echo "Input: ${{ github.event.inputs.report_mode }}"
-          echo "Mode: $REPORT_MODE"
       - name: Send Bale report
         env:
           BALE_TOKEN: ${{ secrets.BALE_TOKEN }}

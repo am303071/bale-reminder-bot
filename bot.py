@@ -18,7 +18,9 @@ credentials, _ = google.auth.default(
 gc = gspread.authorize(credentials)
 spreadsheet = gc.open_by_key(SHEET_ID)
 
-schedule = spreadsheet.worksheet("برنامه شیفت ها").get_all_values()
+mode = os.getenv("REPORT_MODE", "daily")
+sheet_name = "پیش‌نمایش هفتگی" if mode == "preview" else "برنامه شیفت ها"
+schedule = spreadsheet.worksheet(sheet_name).get_all_values()
 personnel = spreadsheet.worksheet("پرسنل").get_all_values()
 
 today = datetime.now(TZ).date()
@@ -127,6 +129,31 @@ mode = os.getenv("REPORT_MODE", "daily")
 
 if mode == "daily":
     send_daily()
+
+elif mode == "preview":
+    rows = []
+    for row in schedule[1:]:
+        row += [""] * (18 - len(row))
+        if not row[1].strip() or row[7].strip() == "لغو شده":
+            continue
+        try:
+            d = datetime.strptime(row[1].strip(), "%Y-%m-%d").date()
+        except ValueError:
+            continue
+        code = row[2].strip()
+        name = names.get(code)
+        if name:
+            rows.append((d, row[4].strip(), row[5].strip(), name))
+
+    rows.sort(key=lambda x: (x[0], x[1]))
+    if rows:
+        start, end = rows[0][0], rows[-1][0]
+        lines = [f"📋 پیشنهاد شیفت هفته آینده ({jalali_date(start)} تا {jalali_date(end)})", ""]
+        for d, start_time, end_time, name in rows:
+            lines.append(f"• {jalali_date(d)} | {start_time} تا {end_time} — {name}")
+        send_message("\\n".join(lines))
+    else:
+        raise RuntimeError("پیش‌نمایش هفتگی خالی است.")
 
 elif mode == "weekly":
     start = today + timedelta(days=1)

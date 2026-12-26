@@ -1,23 +1,19 @@
-name: Bale Reminder
+﻿name: Bale Reminder
 
 on:
-  schedule:
-    - cron: "30 2 * * *"
-    - cron: "30 2 * * 3"
-    - cron: "30 2 * * 5"
-    - cron: "30 2 1 * *"
-
   workflow_dispatch:
     inputs:
       report_mode:
         description: نوع گزارش
         type: choice
         options:
-          - daily
-          - weekly
           - preview
-          - monthly
-        default: daily
+          - weekly
+          - daily
+        required: true
+      request_id:
+        description: شناسه یکتای درخواست پنل
+        type: string
         required: true
 
 permissions:
@@ -28,7 +24,8 @@ jobs:
   send-reminder:
     runs-on: ubuntu-latest
     env:
-      REPORT_MODE: ${{ github.event.inputs.report_mode || (github.event.schedule == '30 2 * * 3' && 'preview' || github.event.schedule == '30 2 * * 5' && 'weekly' || github.event.schedule == '30 2 1 * *' && 'monthly' || 'daily') }}
+      REPORT_MODE: ${{ inputs.report_mode }}
+      REQUEST_ID: ${{ inputs.request_id }}
 
     steps:
       - name: Checkout repository
@@ -54,3 +51,13 @@ jobs:
           BALE_CHAT_ID: ${{ secrets.BALE_CHAT_ID }}
           GOOGLE_SHEET_ID: "1uULmC1KFboCBqS-cH-3tHkqsHsThNLTjLYwIrNbGryw"
         run: python bot.py
+
+      - name: Upload delivery report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: delivery-report
+          path: delivery-report.json
+          if-no-files-found: warn
+          retention-days: 30
+

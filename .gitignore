@@ -1,0 +1,6 @@
+
+marlik5 -bale-workflow.txt
+
+# Python cache
+__pycache__/
+*.py[cod]
